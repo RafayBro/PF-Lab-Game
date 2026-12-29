@@ -500,324 +500,377 @@ void moveInvigilators(char hallGrid[5][5], Teacher teachers[NUM_TEACHERS]) {
 // ==========================================
 // ACTIONS, QTE MINI-GAMES & RULES (module3.h)
 // ==========================================
-void executeChoice(int choice, Player* p, int maxTurns) {
-    string pad = getLeftPad();
-    cout << fixed << setprecision(1);
+void executeChoice(int choice, Player *p, int maxTurns) {
+  string pad = getLeftPad();
+  cout << fixed << setprecision(1);
 
-    if (choice == 1) {
-        // MINI-GAME 1: Fair 9.0s Timed CS & Light Math QTE (Auto-Cutoff)
-        int qType = rand() % 7; // 0-1: Light Math, 2-6: CS / C++ PF Questions
-        string prompt;
-        int correctAns = 0;
+  if (choice == 1) {
+    // MINI-GAME 1: Fair 9.0s Timed CS & Light Math QTE (Auto-Cutoff)
+    int qType = rand() % 7; // 0-1: Light Math, 2-6: CS / C++ PF Questions
+    string prompt;
+    int correctAns = 0;
 
-        if (qType == 0) {
-            int a = 15 + rand() % 45; // 15..59
-            int b = 11 + rand() % 25; // 11..35
-            if (rand() % 2 == 0) {
-                correctAns = a + b;
-                prompt = "Quick Math:  " + to_string(a) + " + " + to_string(b) + " = ?";
-            } else {
-                if (a < b) swap(a, b);
-                correctAns = a - b;
-                prompt = "Quick Math:  " + to_string(a) + " - " + to_string(b) + " = ?";
-            }
-        } else if (qType == 1) {
-            int a = 4 + rand() % 9; // 4..12
-            int b = 3 + rand() % 7; // 3..9
-            correctAns = a * b;
-            prompt = "Quick Math:  " + to_string(a) + " * " + to_string(b) + " = ?";
-        } else if (qType == 2) {
-            int b = 2 + rand() % 4;        // 2..5
-            int q = 2 + rand() % 7;        // 2..8
-            int rem = 1 + rand() % (b - 1);
-            int a = q * b + rem;
-            correctAns = q;
-            prompt = "C++ int:  int x = " + to_string(a) + " / " + to_string(b) + ";  x = ?";
-        } else if (qType == 3) {
-            int arr[4];
-            for (int i = 0; i < 4; i++) arr[i] = 1 + rand() % 9;
-            int idx = rand() % 4;
-            correctAns = arr[idx];
-            prompt = "Array:  int a[4] = {" + to_string(arr[0]) + ", " + to_string(arr[1])
-                   + ", " + to_string(arr[2]) + ", " + to_string(arr[3]) + "};  a["
-                   + to_string(idx) + "] = ?";
-        } else if (qType == 4) {
-            int start = rand() % 3;
-            int limit = start + 3 + (rand() % 5);
-            bool inclusive = (rand() % 2 == 0);
-            correctAns = inclusive ? (limit - start + 1) : (limit - start);
-            prompt = "Loop runs?  for (int i = " + to_string(start) + "; i "
-                   + (inclusive ? "<= " : "< ") + to_string(limit) + "; i++)";
-        } else if (qType == 5) {
-            int val = 5 + rand() % 11; // 5..15 (4-bit values)
-            if (val == 8) val = 11;    // Skip trivial 1000
-            correctAns = val;
-            string bin;
-            for (int bit = 3; bit >= 0; bit--) {
-                bin += ((val >> bit) & 1) ? '1' : '0';
-            }
-            prompt = "4-bit Binary to Decimal:  " + bin + " = ?";
-        } else {
-            int x = 3 + rand() % 7;
-            int k = 4 + rand() % 4;
-            if (rand() % 2 == 0) {
-                int add = 2 + rand() % 5;
-                correctAns = x + add - 1;
-                prompt = "Trace:  int x = " + to_string(x) + "; x += " + to_string(add) + "; x--;  x = ?";
-            } else {
-                correctAns = (x > k) ? (x * 2) : (x + 3);
-                prompt = "Trace:  int x = " + to_string(x) + "; if (x > " + to_string(k)
-                       + ") x *= 2; else x += 3;  x = ?";
-            }
-        }
-
-        cout << "\n";
-        boxDivider(pad, "╭", "╮");
-        boxLine(pad, BOLD + CYAN + "  EXAM QUESTION (Auto-closes at 9.0s!)" + RESET);
-        boxDivider(pad, "├", "┤");
-        boxLine(pad, BOLD + WHITE + "  " + prompt + RESET);
-        boxDivider(pad, "╰", "╯");
-
-        string typed;
-        bool timedOut = false;
-
-        {
-            RawInputGuard rawGuard;
-            drainKeys();
-            chrono::steady_clock::time_point start = chrono::steady_clock::now();
-
-            while (true) {
-                double elapsed   = chrono::duration<double>(chrono::steady_clock::now() - start).count();
-                double remaining = WRITE_TIME_LIMIT - elapsed;
-
-                if (remaining <= 0.0) {
-                    timedOut = true;
-                    cout << "\r" << pad << RED << "  [TIME'S UP!] 0.0s remaining — prompt closed!"
-                         << RESET << "\033[K\n";
-                    break;
-                }
-
-                cout << "\r" << pad << "  " << makeTimerBar(remaining, WRITE_TIME_LIMIT)
-                     << " " << YELLOW << remaining << "s" << RESET
-                     << CYAN << " | Answer: " << WHITE << typed << "_" << RESET << "\033[K" << flush;
-
-                int k = pollNormalizedKey();
-                if (k == '\n') {
-                    cout << "\n";
-                    break;
-                } else if (k == '\b' && !typed.empty()) {
-                    typed.pop_back();
-                } else if ((isdigit(k) || (k == '-' && typed.empty())) && typed.size() < 8) {
-                    typed += static_cast<char>(k);
-                }
-
-                sleepMs(25);
-            }
-        }
-
-        if (timedOut) {
-            cout << pad << YELLOW << "  Ran out of time! +0 marks, " << WRITE_SUSP << " suspicion.\n" << RESET;
-        } else {
-            stringstream ss(typed);
-            int userAns = 0;
-            bool validInt = !typed.empty() && (ss >> userAns) && (ss >> ws).eof();
-            if (validInt && userAns == correctAns) {
-                p->marks += WRITE_FAST_MARKS;
-                cout << pad << GREEN << "  CORRECT! +" << WRITE_FAST_MARKS
-                     << " marks, " << WRITE_SUSP << " suspicion.\n" << RESET;
-            } else {
-                p->marks += WRITE_WRONG_MARKS;
-                cout << pad << RED << "  WRONG! (Correct: " << correctAns << "). "
-                     << WRITE_WRONG_MARKS << " marks, " << WRITE_SUSP << " suspicion.\n" << RESET;
-            }
-        }
-        p->suspicion += WRITE_SUSP;
-
-    } else if (choice == 2) {
-        // MINI-GAME 2: Peek at Neighbor (1.8s Glance + 6.5s Memory Recall)
-        string targetKey;
-        string displayKey;
-        for (int i = 0; i < 5; i++) {
-            char letter = static_cast<char>('A' + (rand() % 4));
-            targetKey += letter;
-            displayKey += letter;
-            if (i < 4) displayKey += ' ';
-        }
-
-        cout << "\n";
-        boxDivider(pad, "╭", "╮");
-        boxLine(pad, BOLD + YELLOW + "  PEEK AT NEIGHBOR (Memorize in 1.8s, type in 6.5s!)" + RESET);
-        boxDivider(pad, "╰", "╯");
-
-        string typed;
-        bool timedOut = false;
-
-        {
-            RawInputGuard rawGuard;
-            drainKeys();
-
-            // Phase 1: Flash Neighbor's Paper
-            cout << "\033[?25l" << flush;
-            chrono::steady_clock::time_point glanceStart = chrono::steady_clock::now();
-            while (true) {
-                double elapsed = chrono::duration<double>(chrono::steady_clock::now() - glanceStart).count();
-                double rem     = PEEK_GLANCE_TIME - elapsed;
-                if (rem <= 0.0) break;
-
-                cout << "\r" << pad << "  " << makeTimerBar(rem, PEEK_GLANCE_TIME)
-                     << "  Neighbor: [ " << BOLD << WHITE << displayKey << RESET << " ]" << "\033[K" << flush;
-                sleepMs(30);
-            }
-            cout << "\r" << pad << DIM << "  [You looked back to your own paper!]" << RESET << "\033[K\n";
-            cout << "\033[?25h" << flush;
-
-            // Phase 2: Recall Input with Auto-Cutoff
-            drainKeys();
-            chrono::steady_clock::time_point recallStart = chrono::steady_clock::now();
-            while (true) {
-                double elapsed = chrono::duration<double>(chrono::steady_clock::now() - recallStart).count();
-                double rem     = PEEK_RECALL_TIME - elapsed;
-                if (rem <= 0.0) {
-                    timedOut = true;
-                    cout << "\r" << pad << RED << "  [TIME'S UP!] 0.0s remaining — recall closed!"
-                         << RESET << "\033[K\n";
-                    break;
-                }
-
-                cout << "\r" << pad << "  " << makeTimerBar(rem, PEEK_RECALL_TIME)
-                     << " " << YELLOW << rem << "s" << RESET
-                     << CYAN << " | Type 5 letters: " << WHITE << typed << "_" << RESET << "\033[K" << flush;
-
-                int k = pollNormalizedKey();
-                if (k == '\n') {
-                    cout << "\n";
-                    break;
-                } else if (k == '\b' && !typed.empty()) {
-                    typed.pop_back();
-                } else if (isalpha(k) && typed.size() < 5) {
-                    typed += static_cast<char>(toupper(static_cast<unsigned char>(k)));
-                }
-
-                sleepMs(25);
-            }
-        }
-
-        int matches = 0;
-        for (size_t i = 0; i < min(targetKey.size(), typed.size()); i++) {
-            if (typed[i] == targetKey[i]) matches++;
-        }
-
-        if (timedOut && typed.empty()) {
-            cout << pad << RED << "  Too slow! Couldn't copy anything (" << targetKey
-                 << "). +0 marks, +" << PEEK_SUSP << " suspicion.\n" << RESET;
-        } else if (matches == 5) {
-            p->marks += PEEK_FULL_MARKS;
-            cout << pad << GREEN << "  PERFECT COPY (5/5: " << targetKey << ")! +"
-                 << PEEK_FULL_MARKS << " marks, +" << PEEK_SUSP << " suspicion.\n" << RESET;
-        } else if (matches >= 3) {
-            p->marks += PEEK_PART_MARKS;
-            cout << pad << YELLOW << "  PARTIAL PEEK (" << matches << "/5 of " << targetKey << ")! +"
-                 << PEEK_PART_MARKS << " marks, +" << PEEK_SUSP << " suspicion.\n" << RESET;
-        } else {
-            cout << pad << RED << "  MISSED IT (" << matches << "/5 of " << targetKey << ")! +0 marks, +"
-                 << PEEK_SUSP << " suspicion.\n" << RESET;
-        }
-        p->suspicion += PEEK_SUSP;
-
-    } else if (choice == 3) {
-        // MINI-GAME 3: Use Cheat Chit (5.5s Sweeping Stealth Bar QTE)
-        bool expired = (p->turnsUsed >= maxTurns / 2);
-        if (expired || p->chits <= 0) {
-            p->suspicion += BAD_CHIT_SUSP;
-            cout << pad << RED << "  Chit unavailable/expired! +0 marks, +"
-                 << BAD_CHIT_SUSP << " suspicion.\n" << RESET;
-        } else {
-            p->chits--;
-            cout << "\n";
-            boxDivider(pad, "╭", "╮");
-            boxLine(pad, BOLD + RED + "  STEALTH CHIT (Press SPACE or ENTER in the GREEN zone!)" + RESET);
-            boxDivider(pad, "╰", "╯");
-
-            const int TRACK_LEN = 21; // Quiet: 8..12, Rustle: 6..7 & 13..14, Loud: rest
-            int pos = 0, dir = 1;
-            bool hit = false;
-
-            {
-                RawInputGuard rawGuard;
-                drainKeys();
-                cout << "\033[?25l" << flush;
-
-                chrono::steady_clock::time_point start    = chrono::steady_clock::now();
-                chrono::steady_clock::time_point lastStep = start;
-
-                while (true) {
-                    chrono::steady_clock::time_point now = chrono::steady_clock::now();
-                    double elapsed = chrono::duration<double>(now - start).count();
-                    double rem     = CHIT_TIME_LIMIT - elapsed;
-
-                    if (rem <= 0.0) {
-                        cout << "\r" << pad << RED << "  [TIME'S UP!] Froze too long — chit dropped!"
-                             << RESET << "\033[K\n";
-                        break;
-                    }
-
-                    // Advance sweeping marker every 70ms
-                    if (chrono::duration<double, milli>(now - lastStep).count() >= 70.0) {
-                        pos += dir;
-                        if (pos >= TRACK_LEN - 1) { pos = TRACK_LEN - 1; dir = -1; }
-                        if (pos <= 0)             { pos = 0; dir = 1; }
-                        lastStep = now;
-                    }
-
-                    string track = "[";
-                    for (int i = 0; i < TRACK_LEN; i++) {
-                        if (i == pos) {
-                            track += BOLD + WHITE + "◆" + RESET;
-                        } else if (i >= 8 && i <= 12) {
-                            track += GREEN + "█" + RESET;
-                        } else if ((i >= 6 && i <= 7) || (i >= 13 && i <= 14)) {
-                            track += YELLOW + "▓" + RESET;
-                        } else {
-                            track += DIM + "░" + RESET;
-                        }
-                    }
-                    track += "]";
-
-                    cout << "\r" << pad << "  " << track << "  " << YELLOW << rem << "s" << RESET << "\033[K" << flush;
-
-                    int k = pollNormalizedKey();
-                    if (k == ' ' || k == '\n') {
-                        hit = true;
-                        cout << "\n";
-                        break;
-                    }
-
-                    sleepMs(20);
-                }
-
-                cout << "\033[?25h" << flush;
-            }
-
-            if (hit && pos >= 8 && pos <= 12) {
-                p->marks     += CHIT_FULL_MARKS;
-                p->suspicion += CHIT_GOOD_SUSP;
-                cout << pad << GREEN << "  SILENT UNFOLD! +" << CHIT_FULL_MARKS
-                     << " marks, +" << CHIT_GOOD_SUSP << " suspicion (" << p->chits << " left).\n" << RESET;
-            } else if (hit && ((pos >= 6 && pos <= 7) || (pos >= 13 && pos <= 14))) {
-                p->marks     += CHIT_PART_MARKS;
-                p->suspicion += CHIT_RUSTLE_SUSP;
-                cout << pad << YELLOW << "  PAPER RUSTLED! Copied half: +" << CHIT_PART_MARKS
-                     << " marks, +" << CHIT_RUSTLE_SUSP << " suspicion (" << p->chits << " left).\n" << RESET;
-            } else {
-                p->suspicion += CHIT_LOUD_SUSP;
-                cout << pad << RED << "  LOUD FUMBLE! Chit ruined! +0 marks, +"
-                     << CHIT_LOUD_SUSP << " suspicion (" << p->chits << " left).\n" << RESET;
-            }
-        }
+    if (qType == 0) {
+      int a = 15 + rand() % 45; // 15..59
+      int b = 11 + rand() % 25; // 11..35
+      if (rand() % 2 == 0) {
+        correctAns = a + b;
+        prompt = "Quick Math:  " + to_string(a) + " + " + to_string(b) + " = ?";
+      } else {
+        if (a < b)
+          swap(a, b);
+        correctAns = a - b;
+        prompt = "Quick Math:  " + to_string(a) + " - " + to_string(b) + " = ?";
+      }
+    } else if (qType == 1) {
+      int a = 4 + rand() % 9; // 4..12
+      int b = 3 + rand() % 7; // 3..9
+      correctAns = a * b;
+      prompt = "Quick Math:  " + to_string(a) + " * " + to_string(b) + " = ?";
+    } else if (qType == 2) {
+      int b = 2 + rand() % 4; // 2..5
+      int q = 2 + rand() % 7; // 2..8
+      int rem = 1 + rand() % (b - 1);
+      int a = q * b + rem;
+      correctAns = q;
+      prompt = "C++ int:  int x = " + to_string(a) + " / " + to_string(b) +
+               ";  x = ?";
+    } else if (qType == 3) {
+      int arr[4];
+      for (int i = 0; i < 4; i++)
+        arr[i] = 1 + rand() % 9;
+      int idx = rand() % 4;
+      correctAns = arr[idx];
+      prompt = "Array:  int a[4] = {" + to_string(arr[0]) + ", " +
+               to_string(arr[1]) + ", " + to_string(arr[2]) + ", " +
+               to_string(arr[3]) + "};  a[" + to_string(idx) + "] = ?";
+    } else if (qType == 4) {
+      int start = rand() % 3;
+      int limit = start + 3 + (rand() % 5);
+      bool inclusive = (rand() % 2 == 0);
+      correctAns = inclusive ? (limit - start + 1) : (limit - start);
+      prompt = "Loop runs?  for (int i = " + to_string(start) + "; i " +
+               (inclusive ? "<= " : "< ") + to_string(limit) + "; i++)";
+    } else if (qType == 5) {
+      int val = 5 + rand() % 11; // 5..15 (4-bit values)
+      if (val == 8)
+        val = 11; // Skip trivial 1000
+      correctAns = val;
+      string bin;
+      for (int bit = 3; bit >= 0; bit--) {
+        bin += ((val >> bit) & 1) ? '1' : '0';
+      }
+      prompt = "4-bit Binary to Decimal:  " + bin + " = ?";
+    } else {
+      int x = 3 + rand() % 7;
+      int k = 4 + rand() % 4;
+      if (rand() % 2 == 0) {
+        int add = 2 + rand() % 5;
+        correctAns = x + add - 1;
+        prompt = "Trace:  int x = " + to_string(x) +
+                 "; x += " + to_string(add) + "; x--;  x = ?";
+      } else {
+        correctAns = (x > k) ? (x * 2) : (x + 3);
+        prompt = "Trace:  int x = " + to_string(x) + "; if (x > " +
+                 to_string(k) + ") x *= 2; else x += 3;  x = ?";
+      }
     }
 
-    p->marks     = max(0, min(100, p->marks));
-    p->suspicion = max(0, min(100, p->suspicion));
+    cout << "\n";
+    boxDivider(pad, "╭", "╮");
+    boxLine(pad,
+            BOLD + CYAN + "  EXAM QUESTION (Auto-closes at 9.0s!)" + RESET);
+    boxDivider(pad, "├", "┤");
+    boxLine(pad, BOLD + WHITE + "  " + prompt + RESET);
+    boxDivider(pad, "╰", "╯");
+
+    string typed;
+    bool timedOut = false;
+
+    {
+      RawInputGuard rawGuard;
+      drainKeys();
+      chrono::steady_clock::time_point start = chrono::steady_clock::now();
+
+      while (true) {
+        double elapsed =
+            chrono::duration<double>(chrono::steady_clock::now() - start)
+                .count();
+        double remaining = WRITE_TIME_LIMIT - elapsed;
+
+        if (remaining <= 0.0) {
+          timedOut = true;
+          cout << "\r" << pad << RED
+               << "  [TIME'S UP!] 0.0s remaining — prompt closed!" << RESET
+               << "\033[K\n";
+          break;
+        }
+
+        cout << "\r" << pad << "  " << makeTimerBar(remaining, WRITE_TIME_LIMIT)
+             << " " << YELLOW << remaining << "s" << RESET << CYAN
+             << " | Answer: " << WHITE << typed << "_" << RESET << "\033[K"
+             << flush;
+
+        int k = pollNormalizedKey();
+        if (k == '\n') {
+          cout << "\n";
+          break;
+        } else if (k == '\b' && !typed.empty()) {
+          typed.pop_back();
+        } else if ((isdigit(k) || (k == '-' && typed.empty())) &&
+                   typed.size() < 8) {
+          typed += static_cast<char>(k);
+        }
+
+        sleepMs(25);
+      }
+    }
+
+    if (timedOut) {
+      cout << pad << YELLOW << "  Ran out of time! +0 marks, " << WRITE_SUSP
+           << " suspicion.\n"
+           << RESET;
+    } else {
+      stringstream ss(typed);
+      int userAns = 0;
+      bool validInt = !typed.empty() && (ss >> userAns) && (ss >> ws).eof();
+      if (validInt && userAns == correctAns) {
+        p->marks += WRITE_FAST_MARKS;
+        cout << pad << GREEN << "  CORRECT! +" << WRITE_FAST_MARKS << " marks, "
+             << WRITE_SUSP << " suspicion.\n"
+             << RESET;
+      } else {
+        p->marks += WRITE_WRONG_MARKS;
+        cout << pad << RED << "  WRONG! (Correct: " << correctAns << "). "
+             << WRITE_WRONG_MARKS << " marks, " << WRITE_SUSP << " suspicion.\n"
+             << RESET;
+      }
+    }
+    p->suspicion += WRITE_SUSP;
+
+  } else if (choice == 2) {
+    // MINI-GAME 2: Peek at Neighbor (1.8s Glance + 6.5s Memory Recall)
+    string targetKey;
+    string displayKey;
+    for (int i = 0; i < 5; i++) {
+      char letter = static_cast<char>('A' + (rand() % 4));
+      targetKey += letter;
+      displayKey += letter;
+      if (i < 4)
+        displayKey += ' ';
+    }
+
+    cout << "\n";
+    boxDivider(pad, "╭", "╮");
+    boxLine(pad, BOLD + YELLOW +
+                     "  PEEK AT NEIGHBOR (Memorize in 1.8s, type in 6.5s!)" +
+                     RESET);
+    boxDivider(pad, "╰", "╯");
+
+    string typed;
+    bool timedOut = false;
+
+    {
+      RawInputGuard rawGuard;
+      drainKeys();
+
+      // Phase 1: Flash Neighbor's Paper
+      cout << "\033[?25l" << flush;
+      chrono::steady_clock::time_point glanceStart =
+          chrono::steady_clock::now();
+      while (true) {
+        double elapsed =
+            chrono::duration<double>(chrono::steady_clock::now() - glanceStart)
+                .count();
+        double rem = PEEK_GLANCE_TIME - elapsed;
+        if (rem <= 0.0)
+          break;
+
+        cout << "\r" << pad << "  " << makeTimerBar(rem, PEEK_GLANCE_TIME)
+             << "  Neighbor: [ " << BOLD << WHITE << displayKey << RESET << " ]"
+             << "\033[K" << flush;
+        sleepMs(30);
+      }
+      cout << "\r" << pad << DIM << "  [You looked back to your own paper!]"
+           << RESET << "\033[K\n";
+      cout << "\033[?25h" << flush;
+
+      // Phase 2: Recall Input with Auto-Cutoff
+      drainKeys();
+      chrono::steady_clock::time_point recallStart =
+          chrono::steady_clock::now();
+      while (true) {
+        double elapsed =
+            chrono::duration<double>(chrono::steady_clock::now() - recallStart)
+                .count();
+        double rem = PEEK_RECALL_TIME - elapsed;
+        if (rem <= 0.0) {
+          timedOut = true;
+          cout << "\r" << pad << RED
+               << "  [TIME'S UP!] 0.0s remaining — recall closed!" << RESET
+               << "\033[K\n";
+          break;
+        }
+
+        cout << "\r" << pad << "  " << makeTimerBar(rem, PEEK_RECALL_TIME)
+             << " " << YELLOW << rem << "s" << RESET << CYAN
+             << " | Type 5 letters: " << WHITE << typed << "_" << RESET
+             << "\033[K" << flush;
+
+        int k = pollNormalizedKey();
+        if (k == '\n') {
+          cout << "\n";
+          break;
+        } else if (k == '\b' && !typed.empty()) {
+          typed.pop_back();
+        } else if (isalpha(k) && typed.size() < 5) {
+          typed += static_cast<char>(toupper(static_cast<unsigned char>(k)));
+        }
+
+        sleepMs(25);
+      }
+    }
+
+    int matches = 0;
+    for (size_t i = 0; i < min(targetKey.size(), typed.size()); i++) {
+      if (typed[i] == targetKey[i])
+        matches++;
+    }
+
+    if (timedOut && typed.empty()) {
+      cout << pad << RED << "  Too slow! Couldn't copy anything (" << targetKey
+           << "). +0 marks, +" << PEEK_SUSP << " suspicion.\n"
+           << RESET;
+    } else if (matches == 5) {
+      p->marks += PEEK_FULL_MARKS;
+      cout << pad << GREEN << "  PERFECT COPY (5/5: " << targetKey << ")! +"
+           << PEEK_FULL_MARKS << " marks, +" << PEEK_SUSP << " suspicion.\n"
+           << RESET;
+    } else if (matches >= 3) {
+      p->marks += PEEK_PART_MARKS;
+      cout << pad << YELLOW << "  PARTIAL PEEK (" << matches << "/5 of "
+           << targetKey << ")! +" << PEEK_PART_MARKS << " marks, +" << PEEK_SUSP
+           << " suspicion.\n"
+           << RESET;
+    } else {
+      cout << pad << RED << "  MISSED IT (" << matches << "/5 of " << targetKey
+           << ")! +0 marks, +" << PEEK_SUSP << " suspicion.\n"
+           << RESET;
+    }
+    p->suspicion += PEEK_SUSP;
+
+  } else if (choice == 3) {
+    // MINI-GAME 3: Use Cheat Chit (5.5s Sweeping Stealth Bar QTE)
+    bool expired = (p->turnsUsed >= maxTurns / 2);
+    if (expired || p->chits <= 0) {
+      p->suspicion += BAD_CHIT_SUSP;
+      cout << pad << RED << "  Chit unavailable/expired! +0 marks, +"
+           << BAD_CHIT_SUSP << " suspicion.\n"
+           << RESET;
+    } else {
+      p->chits--;
+      cout << "\n";
+      boxDivider(pad, "╭", "╮");
+      boxLine(pad,
+              BOLD + RED +
+                  "  STEALTH CHIT (Press SPACE or ENTER in the GREEN zone!)" +
+                  RESET);
+      boxDivider(pad, "╰", "╯");
+
+      const int TRACK_LEN =
+          21; // Quiet: 8..12, Rustle: 6..7 & 13..14, Loud: rest
+      int pos = 0, dir = 1;
+      bool hit = false;
+
+      {
+        RawInputGuard rawGuard;
+        drainKeys();
+        cout << "\033[?25l" << flush;
+
+        chrono::steady_clock::time_point start = chrono::steady_clock::now();
+        chrono::steady_clock::time_point lastStep = start;
+
+        while (true) {
+          chrono::steady_clock::time_point now = chrono::steady_clock::now();
+          double elapsed = chrono::duration<double>(now - start).count();
+          double rem = CHIT_TIME_LIMIT - elapsed;
+
+          if (rem <= 0.0) {
+            cout << "\r" << pad << RED
+                 << "  [TIME'S UP!] Froze too long — chit dropped!" << RESET
+                 << "\033[K\n";
+            break;
+          }
+
+          // Advance sweeping marker every 70ms
+          if (chrono::duration<double, milli>(now - lastStep).count() >= 70.0) {
+            pos += dir;
+            if (pos >= TRACK_LEN - 1) {
+              pos = TRACK_LEN - 1;
+              dir = -1;
+            }
+            if (pos <= 0) {
+              pos = 0;
+              dir = 1;
+            }
+            lastStep = now;
+          }
+
+          string track = "[";
+          for (int i = 0; i < TRACK_LEN; i++) {
+            if (i == pos) {
+              track += BOLD + WHITE + "◆" + RESET;
+            } else if (i >= 8 && i <= 12) {
+              track += GREEN + "█" + RESET;
+            } else if ((i >= 6 && i <= 7) || (i >= 13 && i <= 14)) {
+              track += YELLOW + "▓" + RESET;
+            } else {
+              track += DIM + "░" + RESET;
+            }
+          }
+          track += "]";
+
+          cout << "\r" << pad << "  " << track << "  " << YELLOW << rem << "s"
+               << RESET << "\033[K" << flush;
+
+          int k = pollNormalizedKey();
+          if (k == ' ' || k == '\n') {
+            hit = true;
+            cout << "\n";
+            break;
+          }
+
+          sleepMs(20);
+        }
+
+        cout << "\033[?25h" << flush;
+      }
+
+      if (hit && pos >= 8 && pos <= 12) {
+        p->marks += CHIT_FULL_MARKS;
+        p->suspicion += CHIT_GOOD_SUSP;
+        cout << pad << GREEN << "  SILENT UNFOLD! +" << CHIT_FULL_MARKS
+             << " marks, +" << CHIT_GOOD_SUSP << " suspicion (" << p->chits
+             << " left).\n"
+             << RESET;
+      } else if (hit && ((pos >= 6 && pos <= 7) || (pos >= 13 && pos <= 14))) {
+        p->marks += CHIT_PART_MARKS;
+        p->suspicion += CHIT_RUSTLE_SUSP;
+        cout << pad << YELLOW << "  PAPER RUSTLED! Copied half: +"
+             << CHIT_PART_MARKS << " marks, +" << CHIT_RUSTLE_SUSP
+             << " suspicion (" << p->chits << " left).\n"
+             << RESET;
+      } else {
+        p->suspicion += CHIT_LOUD_SUSP;
+        cout << pad << RED << "  LOUD FUMBLE! Chit ruined! +0 marks, +"
+             << CHIT_LOUD_SUSP << " suspicion (" << p->chits << " left).\n"
+             << RESET;
+      }
+    }
+  }
+
+  p->marks = max(0, min(100, p->marks));
+  p->suspicion = max(0, min(100, p->suspicion));
 }
 
 void applyTurnRules(Player *p, int choice, Teacher teachers[NUM_TEACHERS]) {
