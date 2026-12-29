@@ -27,12 +27,12 @@
 using namespace std;
 
 // ==========================================
-// SHARED TYPES & CONSTANTS (game_types.h)
+// SHARED TYPES & CONSTANTS (game_types.hpp)
 // ==========================================
 const int GRID_SIZE = 5;
 const int MAX_TURNS = 12;
 const int PASS_MARKS = 60;
-const int ACE_MARKS = 80;
+const int ACE_MARKS = 90;
 const int NUM_TEACHERS = 2;
 const int BOX_INNER = 64;
 
@@ -172,7 +172,7 @@ void drainKeys() {
 }
 
 // ==========================================
-// UI HELPERS (module1.h)
+// UI HELPERS (module1.hpp)
 // ==========================================
 string getLeftPad() {
   int termWidth = 80;
@@ -438,7 +438,7 @@ void showMessage(int gameStatus) {
 }
 
 // ==========================================
-// SETUP & DIRECTIONAL PATROL (module2.h)
+// SETUP & DIRECTIONAL PATROL (module2.hpp)
 // ==========================================
 void initGame(char hallGrid[5][5], Player *p, Teacher teachers[NUM_TEACHERS]) {
   for (int r = 0; r < GRID_SIZE; r++) {
@@ -498,7 +498,7 @@ void moveInvigilators(char hallGrid[5][5], Teacher teachers[NUM_TEACHERS]) {
 }
 
 // ==========================================
-// ACTIONS, QTE MINI-GAMES & RULES (module3.h)
+// ACTIONS, QTE MINI-GAMES & RULES (module3.hpp)
 // ==========================================
 void executeChoice(int choice, Player *p, int maxTurns) {
   string pad = getLeftPad();
